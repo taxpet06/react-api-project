@@ -19,7 +19,7 @@ export default function HomePage({ onEnterMap, onDirectSelect }) {
     setIsSearching(true);
     try {
         // USE SEARCH DATES
-        let url = `http://localhost:5000/api/concerts?keyword=${encodeURIComponent(keyword)}`;
+        let url = `https://concert-planner.onrender.com/api/concerts?keyword=${encodeURIComponent(keyword)}`;
         if (startDate) url += `&startDate=${startDate}`;
         if (endDate) url += `&endDate=${endDate}`;
 

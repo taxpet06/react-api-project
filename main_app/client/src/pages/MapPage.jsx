@@ -28,12 +28,12 @@ export default function MapPage({ onEventSelect, dateRange, onBack }) {
   useEffect(() => {
     const initialize = async () => {
       try {
-        const configRes = await fetch('http://localhost:5000/api/config');
+        const configRes = await fetch('https://concert-planner.onrender.com/api/config');
         const configData = await configRes.json();
         setApiKey(configData.googleMapsKey);
 
         // USE DATES FROM PROPS
-        let url = 'http://localhost:5000/api/concerts?';
+        let url = 'https://concert-planner.onrender.com/api/concerts?';
         if (dateRange?.start) url += `startDate=${dateRange.start}&`;
         if (dateRange?.end) url += `endDate=${dateRange.end}`;
         

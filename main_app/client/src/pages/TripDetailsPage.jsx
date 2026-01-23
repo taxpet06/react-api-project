@@ -38,7 +38,7 @@ export default function TripDetailsPage({ event, onBack }) {
         return;
       }
       
-      const res = await fetch('http://localhost:5000/api/config');
+      const res = await fetch('https://concert-planner.onrender.com/api/config');
       const data = await res.json();
       setApiKey(data.googleMapsKey);
     } catch (error) {
@@ -148,7 +148,7 @@ export default function TripDetailsPage({ event, onBack }) {
   // CALCULATE FLIGHT COSTS
   const calculateFlightCosts = async (userLoc) => {
     try {
-        const res = await fetch('http://localhost:5000/api/travel-cost', {
+        const res = await fetch('https://concert-planner.onrender.com/api/travel-cost', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
