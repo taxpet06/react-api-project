@@ -3,7 +3,7 @@ import HomePage from './pages/HomePage';
 import MapPage from './pages/MapPage';
 import TripDetailsPage from './pages/TripDetailsPage';
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+const API_BASE_URL = 'https://concert-planner.onrender.com';
 
 export default function App() {
   const [currentView, setCurrentView] = useState('home');
