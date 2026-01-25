@@ -10,7 +10,7 @@ This application collects all necessary travel data into a single, intuitive int
 
 ## Demo
 
-*(Insert your screenshots or GIF here later)*
+[Click here to watch the demo video](https://youtu.be/gc6HhWvibAs)
 
 ## Setup Instructions
 
