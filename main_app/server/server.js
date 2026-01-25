@@ -140,18 +140,23 @@ app.get('/api/concerts', async (req, res) => {
   }
 });
 
-// --- TRAVEL COST ENDPOINT (IMPROVED DEBUGGING) ---
+// --- TRAVEL COST ENDPOINT (IMPROVED DEBUGGING & CRASH PREVENTION) ---
 app.post('/api/travel-cost', async (req, res) => {
   const { originLat, originLng, destLat, destLng, date } = req.body;
 
   console.log(`\nCalculating flight for date: ${date}`);
 
-  // FIX: Force date format to YYYY-MM-DD
-  // Amadeus explicitly rejects times or ISO strings with "T"
-  const formattedDate = new Date(date).toISOString().split('T')[0];
-
   try {
-    // 1. Find Nearest Airports
+    // 1. Validate Date (CRASH PREVENTION)
+    if (!date) {
+        console.error("Error: Date is missing in request");
+        return res.json({ flyCost: null, note: "Date missing" });
+    }
+
+    // FIX: Move Date parsing INSIDE try block so it doesn't crash server if invalid
+    const formattedDate = new Date(date).toISOString().split('T')[0];
+
+    // 2. Find Nearest Airports
     const originAirport = findNearestAirport(originLat, originLng);
     const destAirport = findNearestAirport(destLat, destLng);
 
@@ -160,7 +165,7 @@ app.post('/api/travel-cost', async (req, res) => {
         return res.json({ flyCost: null, note: "No airports in database nearby" });
     }
 
-    // 1.5 CHECK: Are we already there?
+    // 3. Check: Are we already there?
     if (originAirport.iata === destAirport.iata) {
         return res.json({ 
             flyCost: null, 
@@ -173,12 +178,11 @@ app.post('/api/travel-cost', async (req, res) => {
     console.log(`Origin: ${originAirport.city} (${originAirport.iata})`);
     console.log(`Dest: ${destAirport.city} (${destAirport.iata})`);
 
-    // 2. Authenticate
+    // 4. Authenticate
     const token = await getAmadeusToken();
     if (!token) return res.json({ flyCost: null, note: "Auth Error" });
 
-    // 3. Search Flights
-    // FIX: Use 'formattedDate' instead of 'date'
+    // 5. Search Flights
     const flightUrl = `https://test.api.amadeus.com/v2/shopping/flight-offers?originLocationCode=${originAirport.iata}&destinationLocationCode=${destAirport.iata}&departureDate=${formattedDate}&adults=1&max=1&currencyCode=USD`;
     
     console.log(`calling: ${flightUrl}`);
@@ -197,7 +201,6 @@ app.post('/api/travel-cost', async (req, res) => {
         let userMessage = "API Error";
         if (flightData.errors && flightData.errors.length > 0) {
             const err = flightData.errors[0];
-            // Combine title and detail if available
             userMessage = `${err.title}: ${err.detail || ''}`;
         }
         
