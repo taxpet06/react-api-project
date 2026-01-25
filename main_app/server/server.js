@@ -10,12 +10,21 @@ const PORT = process.env.PORT || 5000;
 app.use(cors());
 app.use(express.json());
 
-// Load Airports Database ---
-const airportsData = JSON.parse(
-  fs.readFileSync(path.join(__dirname, 'data', 'airports.json'), 'utf8')
-);
+// --- 1. Load Airports Database safely ---
+let airportsData = [];
+try {
+    const dbPath = path.join(__dirname, 'data', 'airports.json');
+    if (fs.existsSync(dbPath)) {
+        airportsData = JSON.parse(fs.readFileSync(dbPath, 'utf8'));
+        console.log(`Loaded ${airportsData.length} airports from database.`);
+    } else {
+        console.error("ERROR: server/data/airports.json not found!");
+    }
+} catch (err) {
+    console.error("ERROR loading airports.json:", err);
+}
 
-// HELPER
+// --- HELPER: Haversine Distance ---
 function getDistance(lat1, lon1, lat2, lon2) {
   const R = 6371; // Radius of earth in km
   const dLat = deg2rad(lat2 - lat1);
@@ -25,7 +34,7 @@ function getDistance(lat1, lon1, lat2, lon2) {
     Math.cos(deg2rad(lat1)) * Math.cos(deg2rad(lat2)) *
     Math.sin(dLon / 2) * Math.sin(dLon / 2);
   const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-  return R * c; // Distance in km
+  return R * c; 
 }
 
 function deg2rad(deg) {
@@ -33,6 +42,8 @@ function deg2rad(deg) {
 }
 
 function findNearestAirport(lat, lng) {
+  if (airportsData.length === 0) return null;
+  
   let nearest = null;
   let minDist = Infinity;
 
@@ -43,10 +54,10 @@ function findNearestAirport(lat, lng) {
       nearest = airport;
     }
   });
-  return nearest; // Returns whole object
+  return nearest;
 }
 
-//AMADEUS AUTH 
+// --- AMADEUS AUTH ---
 async function getAmadeusToken() {
     const params = new URLSearchParams();
     params.append('grant_type', 'client_credentials');
@@ -59,18 +70,27 @@ async function getAmadeusToken() {
             headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
             body: params
         });
+        
+        if (!response.ok) {
+            const errorText = await response.text();
+            console.error("Amadeus Auth Failed:", response.status, errorText);
+            return null;
+        }
+
         const data = await response.json();
         return data.access_token;
     } catch (e) {
-        console.error("Amadeus Auth Failed", e);
+        console.error("Amadeus Network Error:", e);
         return null;
     }
 }
 
+// --- CONFIG ENDPOINT ---
 app.get('/api/config', (req, res) => {
   res.json({ googleMapsKey: process.env.GOOGLE_MAPS_KEY });
 });
 
+// --- CONCERTS ENDPOINT ---
 app.get('/api/concerts', async (req, res) => {
   try {
     const apiKey = process.env.TICKETMASTER_API_KEY;
@@ -115,38 +135,57 @@ app.get('/api/concerts', async (req, res) => {
 
     res.json(cleanedEvents);
   } catch (error) {
+    console.error("Ticketmaster Error:", error);
     res.status(500).json({ error: "Failed to fetch concerts" });
   }
 });
 
-// TRAVEL COST STUFF
+// --- TRAVEL COST ENDPOINT (DEBUGGED) ---
 app.post('/api/travel-cost', async (req, res) => {
   const { originLat, originLng, destLat, destLng, date } = req.body;
 
+  console.log(`\nCalculating flight for date: ${date}`);
+
   try {
-    // Find Nearest Airports
+    // 1. Find Nearest Airports
     const originAirport = findNearestAirport(originLat, originLng);
     const destAirport = findNearestAirport(destLat, destLng);
 
     if (!originAirport || !destAirport) {
+        console.log("Could not match coordinates to airports in airports.json");
         return res.json({ flyCost: null, note: "No airports in database nearby" });
     }
 
-    // Authenticate
+    console.log(`Origin: ${originAirport.city} (${originAirport.iata})`);
+    console.log(`Dest: ${destAirport.city} (${destAirport.iata})`);
+
+    // 2. Authenticate
     const token = await getAmadeusToken();
     if (!token) return res.json({ flyCost: null, note: "Auth Error" });
 
-    // Search Flights
+    // 3. Search Flights
     const flightUrl = `https://test.api.amadeus.com/v2/shopping/flight-offers?originLocationCode=${originAirport.iata}&destinationLocationCode=${destAirport.iata}&departureDate=${date}&adults=1&max=1&currencyCode=USD`;
     
+    console.log(`calling: ${flightUrl}`);
+
     const flightRes = await fetch(flightUrl, {
         headers: { 'Authorization': `Bearer ${token}` }
     });
+
     const flightData = await flightRes.json();
+
+    // ERROR HANDLING LOGGING
+    if (!flightRes.ok) {
+        console.error("Amadeus API Error:", JSON.stringify(flightData, null, 2));
+        return res.json({ flyCost: null, note: "API Error (Check server logs)" });
+    }
 
     let price = null;
     if (flightData.data && flightData.data.length > 0) {
         price = flightData.data[0].price.total;
+        console.log(`Price Found: $${price}`);
+    } else {
+        console.log("Amadeus returned 0 flights for this route/date.");
     }
 
     res.json({ 
@@ -157,7 +196,7 @@ app.post('/api/travel-cost', async (req, res) => {
     });
 
   } catch (error) {
-    console.error("Travel calculation error:", error);
+    console.error("Travel calculation crash:", error);
     res.json({ flyCost: null, error: "Calculation failed" });
   }
 });
