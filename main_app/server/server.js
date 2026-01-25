@@ -140,11 +140,15 @@ app.get('/api/concerts', async (req, res) => {
   }
 });
 
-// --- TRAVEL COST ENDPOINT (DEBUGGED) ---
+// --- TRAVEL COST ENDPOINT (IMPROVED DEBUGGING) ---
 app.post('/api/travel-cost', async (req, res) => {
   const { originLat, originLng, destLat, destLng, date } = req.body;
 
   console.log(`\nCalculating flight for date: ${date}`);
+
+  // FIX: Force date format to YYYY-MM-DD
+  // Amadeus explicitly rejects times or ISO strings with "T"
+  const formattedDate = new Date(date).toISOString().split('T')[0];
 
   try {
     // 1. Find Nearest Airports
@@ -156,6 +160,16 @@ app.post('/api/travel-cost', async (req, res) => {
         return res.json({ flyCost: null, note: "No airports in database nearby" });
     }
 
+    // 1.5 CHECK: Are we already there?
+    if (originAirport.iata === destAirport.iata) {
+        return res.json({ 
+            flyCost: null, 
+            originIata: originAirport.iata, 
+            destIata: destAirport.iata, 
+            note: "You are already near the concert city!" 
+        });
+    }
+
     console.log(`Origin: ${originAirport.city} (${originAirport.iata})`);
     console.log(`Dest: ${destAirport.city} (${destAirport.iata})`);
 
@@ -164,7 +178,8 @@ app.post('/api/travel-cost', async (req, res) => {
     if (!token) return res.json({ flyCost: null, note: "Auth Error" });
 
     // 3. Search Flights
-    const flightUrl = `https://test.api.amadeus.com/v2/shopping/flight-offers?originLocationCode=${originAirport.iata}&destinationLocationCode=${destAirport.iata}&departureDate=${date}&adults=1&max=1&currencyCode=USD`;
+    // FIX: Use 'formattedDate' instead of 'date'
+    const flightUrl = `https://test.api.amadeus.com/v2/shopping/flight-offers?originLocationCode=${originAirport.iata}&destinationLocationCode=${destAirport.iata}&departureDate=${formattedDate}&adults=1&max=1&currencyCode=USD`;
     
     console.log(`calling: ${flightUrl}`);
 
@@ -174,10 +189,19 @@ app.post('/api/travel-cost', async (req, res) => {
 
     const flightData = await flightRes.json();
 
-    // ERROR HANDLING LOGGING
+    // ERROR HANDLING LOGGING (UPDATED)
     if (!flightRes.ok) {
-        console.error("Amadeus API Error:", JSON.stringify(flightData, null, 2));
-        return res.json({ flyCost: null, note: "API Error (Check server logs)" });
+        console.error("Amadeus API Error Response:", JSON.stringify(flightData, null, 2));
+        
+        // Try to extract a useful message for the UI
+        let userMessage = "API Error";
+        if (flightData.errors && flightData.errors.length > 0) {
+            const err = flightData.errors[0];
+            // Combine title and detail if available
+            userMessage = `${err.title}: ${err.detail || ''}`;
+        }
+        
+        return res.json({ flyCost: null, note: userMessage });
     }
 
     let price = null;
