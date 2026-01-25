@@ -156,7 +156,7 @@ export default function TripDetailsPage({ event, onBack }) {
                 originLng: userLoc.lng,
                 destLat: event.lat,
                 destLng: event.lng,
-                Date:event.date
+                date: event.date // <--- FIXED: Changed 'Date' to 'date'
             })
         });
         const data = await res.json();
