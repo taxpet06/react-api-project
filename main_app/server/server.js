@@ -103,7 +103,7 @@ app.get('/api/concerts', async (req, res) => {
             id: event.id,
             name: event.name,
             url: event.url,
-            date: event.dates.start.localDate,
+            Date:event.dates.start.localDate,
             time: event.dates.start.localTime,
             imageUrl: image ? image.url : null,
             venueName: venue ? venue.name : 'Unknown Venue',

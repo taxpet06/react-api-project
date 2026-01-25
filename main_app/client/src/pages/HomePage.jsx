@@ -144,10 +144,10 @@ export default function HomePage({ onEnterMap, onDirectSelect }) {
                                 <div>
                                     <h4 className="font-bold text-gray-900 group-hover:text-purple-600 line-clamp-1">{event.name}</h4>
                                     <p className="text-sm text-gray-500 mt-1">
-                                        📅 {event.date}
+                                        Date: {event.date}
                                     </p>
                                     <p className="text-sm text-gray-500">
-                                        📍 {event.city}, {event.venueName}
+                                        Location: {event.city}, {event.venueName}
                                     </p>
                                 </div>
                             </div>

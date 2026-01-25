@@ -89,7 +89,7 @@ export default function TripDetailsPage({ event, onBack }) {
                 calculateFlightCosts(userLoc); 
             },
             (error) => {
-                console.error("Error getting location:", error);
+                console.error("Error getting Location:", error);
                 setDriveError("Location access denied.");
                 setCalculatingDrive(false);
                 setCalculatingFlight(false);
@@ -156,7 +156,7 @@ export default function TripDetailsPage({ event, onBack }) {
                 originLng: userLoc.lng,
                 destLat: event.lat,
                 destLng: event.lng,
-                date: event.date
+                Date:event.date
             })
         });
         const data = await res.json();

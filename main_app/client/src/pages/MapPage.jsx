@@ -200,8 +200,8 @@ export default function MapPage({ onEventSelect, dateRange, onBack }) {
                 <div key={event.id} className="p-3 bg-gray-50 hover:bg-white border border-gray-200 hover:border-blue-300 rounded-lg transition-all group cursor-pointer">
                     <h4 className="font-bold text-gray-800 text-sm group-hover:text-blue-600">{event.name}</h4>
                     <div className="flex items-center text-xs text-gray-500 mt-1 space-x-2">
-                        <span>📅 {event.date}</span>
-                        <span>📍 {event.venueName}</span>
+                        <span>Date: {event.date}</span>
+                        <span>Location: {event.venueName}</span>
                     </div>
                     
                     <button 
